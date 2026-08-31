@@ -1,0 +1,2188 @@
+SMART ATTENDANCE MANAGEMENT SYSTEM - FULL CODE
+======================================================================
+
+
+
+======================================================================
+README.md
+======================================================================
+# Smart Attendance Management System
+
+## Run Steps
+
+1. Create database in MySQL:
+
+```sql
+CREATE DATABASE smart_attendance_management;
+```
+
+2. Open `src/main/resources/application.properties` and change:
+
+```properties
+spring.datasource.password=YOUR_MYSQL_PASSWORD
+```
+
+3. Run project:
+
+```bash
+mvn spring-boot:run
+```
+
+4. Open browser:
+
+```text
+http://localhost:2005
+```
+
+## Default Login
+
+```text
+Email: admin@gmail.com
+Password: admin123
+```
+
+## Features
+
+- Login / Register
+- Dashboard
+- Add / Edit / Delete Students
+- Add / Delete Classes
+- Mark Attendance
+- View Attendance
+- Monthly Report
+- Spring Security
+- MySQL Database
+- Thymeleaf UI
+
+
+======================================================================
+pom.xml
+======================================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.mohite</groupId>
+    <artifactId>smart-attendance-management</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>Smart Attendance Management</name>
+    <description>Smart Attendance Management System using Spring Boot, Thymeleaf, Spring Security, JPA and MySQL</description>
+
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/SmartAttendanceApplication.java
+======================================================================
+package com.mohite.smartattendance;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class SmartAttendanceApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(SmartAttendanceApplication.class, args);
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/config/DataInitializer.java
+======================================================================
+package com.mohite.smartattendance.config;
+
+import com.mohite.smartattendance.entity.AppUser;
+import com.mohite.smartattendance.entity.ClassRoom;
+import com.mohite.smartattendance.entity.Student;
+import com.mohite.smartattendance.repository.AppUserRepository;
+import com.mohite.smartattendance.repository.ClassRoomRepository;
+import com.mohite.smartattendance.repository.StudentRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+@Configuration
+public class DataInitializer {
+
+    @Bean
+    CommandLineRunner initData(AppUserRepository userRepository,
+                               ClassRoomRepository classRoomRepository,
+                               StudentRepository studentRepository,
+                               PasswordEncoder passwordEncoder) {
+        return args -> {
+            if (!userRepository.existsByEmail("admin@gmail.com")) {
+                AppUser admin = new AppUser();
+                admin.setName("Admin");
+                admin.setEmail("admin@gmail.com");
+                admin.setPassword(passwordEncoder.encode("admin123"));
+                admin.setRole("ROLE_ADMIN");
+                admin.setEnabled(true);
+                userRepository.save(admin);
+            }
+
+            if (classRoomRepository.count() == 0) {
+                ClassRoom fy = new ClassRoom();
+                fy.setClassName("FY B.Tech");
+                fy.setCourse("CSE");
+                classRoomRepository.save(fy);
+
+                ClassRoom sy = new ClassRoom();
+                sy.setClassName("SY B.Tech");
+                sy.setCourse("CSE");
+                classRoomRepository.save(sy);
+
+                ClassRoom ty = new ClassRoom();
+                ty.setClassName("TY B.Tech");
+                ty.setCourse("CSE");
+                classRoomRepository.save(ty);
+            }
+
+            if (studentRepository.count() == 0) {
+                ClassRoom classRoom = classRoomRepository.findAll().get(0);
+
+                Student s1 = new Student();
+                s1.setName("Rahul Sharma");
+                s1.setEmail("rahul@gmail.com");
+                s1.setPhone("9876543210");
+                s1.setRollNo("101");
+                s1.setClassRoom(classRoom);
+                studentRepository.save(s1);
+
+                Student s2 = new Student();
+                s2.setName("Priya Patil");
+                s2.setEmail("priya@gmail.com");
+                s2.setPhone("9876543211");
+                s2.setRollNo("102");
+                s2.setClassRoom(classRoom);
+                studentRepository.save(s2);
+            }
+        };
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/config/SecurityConfig.java
+======================================================================
+package com.mohite.smartattendance.config;
+
+import com.mohite.smartattendance.service.CustomUserDetailsService;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+    private final CustomUserDetailsService customUserDetailsService;
+
+    public SecurityConfig(CustomUserDetailsService customUserDetailsService) {
+        this.customUserDetailsService = customUserDetailsService;
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(customUserDetailsService);
+        provider.setPasswordEncoder(passwordEncoder());
+        return provider;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())
+                .authenticationProvider(authenticationProvider())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/login", "/register", "/do-register", "/css/**", "/js/**", "/images/**").permitAll()
+                        .anyRequest().authenticated()
+                )
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .loginProcessingUrl("/login")
+                        .usernameParameter("email")
+                        .passwordParameter("password")
+                        .defaultSuccessUrl("/dashboard", true)
+                        .failureUrl("/login?error=true")
+                        .permitAll()
+                )
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/login?logout=true")
+                        .permitAll()
+                );
+
+        return http.build();
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/controller/AttendanceController.java
+======================================================================
+package com.mohite.smartattendance.controller;
+
+import com.mohite.smartattendance.entity.Attendance;
+import com.mohite.smartattendance.entity.Student;
+import com.mohite.smartattendance.service.AttendanceService;
+import com.mohite.smartattendance.service.ClassRoomService;
+import com.mohite.smartattendance.service.StudentService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Controller
+@RequestMapping("/attendance")
+public class AttendanceController {
+
+    private final AttendanceService attendanceService;
+    private final StudentService studentService;
+    private final ClassRoomService classRoomService;
+
+    public AttendanceController(AttendanceService attendanceService,
+                                StudentService studentService,
+                                ClassRoomService classRoomService) {
+        this.attendanceService = attendanceService;
+        this.studentService = studentService;
+        this.classRoomService = classRoomService;
+    }
+
+    @GetMapping("/mark")
+    public String markAttendancePage(@RequestParam(required = false) Long classId,
+                                     @RequestParam(required = false) String date,
+                                     Model model) {
+        LocalDate selectedDate = date == null || date.isBlank() ? LocalDate.now() : LocalDate.parse(date);
+        List<Student> students = classId == null ? List.of() : studentService.getStudentsByClass(classId);
+
+        model.addAttribute("classes", classRoomService.getAllClasses());
+        model.addAttribute("students", students);
+        model.addAttribute("selectedClassId", classId);
+        model.addAttribute("selectedDate", selectedDate);
+        return "attendance/mark";
+    }
+
+    @PostMapping("/save")
+    public String saveAttendance(@RequestParam Long classId,
+                                 @RequestParam String date,
+                                 @RequestParam Map<String, String> requestParams,
+                                 RedirectAttributes redirectAttributes) {
+        Map<Long, String> statuses = new HashMap<>();
+
+        for (Map.Entry<String, String> entry : requestParams.entrySet()) {
+            if (entry.getKey().startsWith("status_")) {
+                Long studentId = Long.parseLong(entry.getKey().replace("status_", ""));
+                statuses.put(studentId, entry.getValue());
+            }
+        }
+
+        attendanceService.saveAttendance(classId, LocalDate.parse(date), statuses);
+        redirectAttributes.addFlashAttribute("success", "Attendance saved successfully");
+        return "redirect:/attendance/mark?classId=" + classId + "&date=" + date;
+    }
+
+    @GetMapping("/view")
+    public String viewAttendance(@RequestParam(required = false) Long classId,
+                                 @RequestParam(required = false) String date,
+                                 Model model) {
+        LocalDate selectedDate = date == null || date.isBlank() ? LocalDate.now() : LocalDate.parse(date);
+        List<Attendance> attendanceList = classId == null
+                ? List.of()
+                : attendanceService.getAttendanceByClassAndDate(classId, selectedDate);
+
+        model.addAttribute("classes", classRoomService.getAllClasses());
+        model.addAttribute("attendanceList", attendanceList);
+        model.addAttribute("selectedClassId", classId);
+        model.addAttribute("selectedDate", selectedDate);
+        return "attendance/view";
+    }
+
+    @GetMapping("/reports")
+    public String reports(@RequestParam(required = false) Long classId,
+                          @RequestParam(required = false) Integer year,
+                          @RequestParam(required = false) Integer month,
+                          Model model) {
+        YearMonth now = YearMonth.now();
+        int selectedYear = year == null ? now.getYear() : year;
+        int selectedMonth = month == null ? now.getMonthValue() : month;
+
+        List<Attendance> attendanceList = classId == null
+                ? List.of()
+                : attendanceService.getMonthlyAttendance(classId, selectedYear, selectedMonth);
+
+        long present = attendanceList.stream().filter(a -> "PRESENT".equalsIgnoreCase(a.getStatus())).count();
+        long absent = attendanceList.stream().filter(a -> "ABSENT".equalsIgnoreCase(a.getStatus())).count();
+        long total = attendanceList.size();
+        double percentage = total == 0 ? 0 : (present * 100.0) / total;
+
+        model.addAttribute("classes", classRoomService.getAllClasses());
+        model.addAttribute("attendanceList", attendanceList);
+        model.addAttribute("selectedClassId", classId);
+        model.addAttribute("selectedYear", selectedYear);
+        model.addAttribute("selectedMonth", selectedMonth);
+        model.addAttribute("present", present);
+        model.addAttribute("absent", absent);
+        model.addAttribute("total", total);
+        model.addAttribute("percentage", String.format("%.2f", percentage));
+        return "attendance/reports";
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/controller/ClassRoomController.java
+======================================================================
+package com.mohite.smartattendance.controller;
+
+import com.mohite.smartattendance.entity.ClassRoom;
+import com.mohite.smartattendance.service.ClassRoomService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/classes")
+public class ClassRoomController {
+
+    private final ClassRoomService classRoomService;
+
+    public ClassRoomController(ClassRoomService classRoomService) {
+        this.classRoomService = classRoomService;
+    }
+
+    @GetMapping
+    public String listClasses(Model model) {
+        model.addAttribute("classes", classRoomService.getAllClasses());
+        model.addAttribute("classRoom", new ClassRoom());
+        return "classes/list";
+    }
+
+    @PostMapping("/save")
+    public String saveClass(@ModelAttribute ClassRoom classRoom, RedirectAttributes redirectAttributes) {
+        classRoomService.saveClass(classRoom);
+        redirectAttributes.addFlashAttribute("success", "Class saved successfully");
+        return "redirect:/classes";
+    }
+
+    @GetMapping("/delete/{id}")
+    public String deleteClass(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        classRoomService.deleteClass(id);
+        redirectAttributes.addFlashAttribute("success", "Class deleted successfully");
+        return "redirect:/classes";
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/controller/DashboardController.java
+======================================================================
+package com.mohite.smartattendance.controller;
+
+import com.mohite.smartattendance.repository.ClassRoomRepository;
+import com.mohite.smartattendance.service.AttendanceService;
+import com.mohite.smartattendance.service.StudentService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@Controller
+public class DashboardController {
+
+    private final StudentService studentService;
+    private final ClassRoomRepository classRoomRepository;
+    private final AttendanceService attendanceService;
+
+    public DashboardController(StudentService studentService,
+                               ClassRoomRepository classRoomRepository,
+                               AttendanceService attendanceService) {
+        this.studentService = studentService;
+        this.classRoomRepository = classRoomRepository;
+        this.attendanceService = attendanceService;
+    }
+
+    @GetMapping("/dashboard")
+    public String dashboard(Model model) {
+        model.addAttribute("totalStudents", studentService.countStudents());
+        model.addAttribute("totalClasses", classRoomRepository.count());
+        model.addAttribute("presentToday", attendanceService.countPresentToday());
+        model.addAttribute("totalAttendance", attendanceService.countAllAttendance());
+        return "dashboard";
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/controller/HomeController.java
+======================================================================
+package com.mohite.smartattendance.controller;
+
+import com.mohite.smartattendance.entity.AppUser;
+import com.mohite.smartattendance.repository.AppUserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class HomeController {
+
+    private final AppUserRepository appUserRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public HomeController(AppUserRepository appUserRepository, PasswordEncoder passwordEncoder) {
+        this.appUserRepository = appUserRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @GetMapping("/")
+    public String home() {
+        return "redirect:/login";
+    }
+
+    @GetMapping("/login")
+    public String login() {
+        return "login";
+    }
+
+    @GetMapping("/register")
+    public String register(Model model) {
+        model.addAttribute("user", new AppUser());
+        return "register";
+    }
+
+    @PostMapping("/do-register")
+    public String doRegister(@ModelAttribute("user") AppUser user, RedirectAttributes redirectAttributes) {
+        if (appUserRepository.existsByEmail(user.getEmail())) {
+            redirectAttributes.addFlashAttribute("error", "Email already registered");
+            return "redirect:/register";
+        }
+
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRole("ROLE_TEACHER");
+        user.setEnabled(true);
+        appUserRepository.save(user);
+        redirectAttributes.addFlashAttribute("success", "Registration successful. Login now.");
+        return "redirect:/login";
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/controller/StudentController.java
+======================================================================
+package com.mohite.smartattendance.controller;
+
+import com.mohite.smartattendance.entity.Student;
+import com.mohite.smartattendance.service.ClassRoomService;
+import com.mohite.smartattendance.service.StudentService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/students")
+public class StudentController {
+
+    private final StudentService studentService;
+    private final ClassRoomService classRoomService;
+
+    public StudentController(StudentService studentService, ClassRoomService classRoomService) {
+        this.studentService = studentService;
+        this.classRoomService = classRoomService;
+    }
+
+    @GetMapping
+    public String listStudents(Model model) {
+        model.addAttribute("students", studentService.getAllStudents());
+        return "students/list";
+    }
+
+    @GetMapping("/add")
+    public String addStudent(Model model) {
+        model.addAttribute("student", new Student());
+        model.addAttribute("classes", classRoomService.getAllClasses());
+        return "students/form";
+    }
+
+    @GetMapping("/edit/{id}")
+    public String editStudent(@PathVariable Long id, Model model) {
+        model.addAttribute("student", studentService.getStudentById(id));
+        model.addAttribute("classes", classRoomService.getAllClasses());
+        return "students/form";
+    }
+
+    @PostMapping("/save")
+    public String saveStudent(@ModelAttribute Student student,
+                              @RequestParam Long classRoomId,
+                              RedirectAttributes redirectAttributes) {
+        student.setClassRoom(classRoomService.getClassById(classRoomId));
+        studentService.saveStudent(student);
+        redirectAttributes.addFlashAttribute("success", "Student saved successfully");
+        return "redirect:/students";
+    }
+
+    @GetMapping("/delete/{id}")
+    public String deleteStudent(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        studentService.deleteStudent(id);
+        redirectAttributes.addFlashAttribute("success", "Student deleted successfully");
+        return "redirect:/students";
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/entity/AppUser.java
+======================================================================
+package com.mohite.smartattendance.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "users")
+public class AppUser {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Column(nullable = false)
+    private String role;
+
+    private boolean enabled = true;
+
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+        if (this.role == null || this.role.isBlank()) {
+            this.role = "ROLE_TEACHER";
+        }
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/entity/Attendance.java
+======================================================================
+package com.mohite.smartattendance.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "attendance")
+public class Attendance {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "class_id", nullable = false)
+    private ClassRoom classRoom;
+
+    private LocalDate attendanceDate;
+
+    private String status;
+
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Student getStudent() {
+        return student;
+    }
+
+    public void setStudent(Student student) {
+        this.student = student;
+    }
+
+    public ClassRoom getClassRoom() {
+        return classRoom;
+    }
+
+    public void setClassRoom(ClassRoom classRoom) {
+        this.classRoom = classRoom;
+    }
+
+    public LocalDate getAttendanceDate() {
+        return attendanceDate;
+    }
+
+    public void setAttendanceDate(LocalDate attendanceDate) {
+        this.attendanceDate = attendanceDate;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/entity/ClassRoom.java
+======================================================================
+package com.mohite.smartattendance.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "classes")
+public class ClassRoom {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String className;
+
+    @Column(nullable = false)
+    private String course;
+
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getClassName() {
+        return className;
+    }
+
+    public void setClassName(String className) {
+        this.className = className;
+    }
+
+    public String getCourse() {
+        return course;
+    }
+
+    public void setCourse(String course) {
+        this.course = course;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/entity/Student.java
+======================================================================
+package com.mohite.smartattendance.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "students")
+public class Student {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    private String phone;
+
+    @Column(nullable = false)
+    private String rollNo;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "class_id")
+    private ClassRoom classRoom;
+
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getRollNo() {
+        return rollNo;
+    }
+
+    public void setRollNo(String rollNo) {
+        this.rollNo = rollNo;
+    }
+
+    public ClassRoom getClassRoom() {
+        return classRoom;
+    }
+
+    public void setClassRoom(ClassRoom classRoom) {
+        this.classRoom = classRoom;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/repository/AppUserRepository.java
+======================================================================
+package com.mohite.smartattendance.repository;
+
+import com.mohite.smartattendance.entity.AppUser;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface AppUserRepository extends JpaRepository<AppUser, Long> {
+    Optional<AppUser> findByEmail(String email);
+    boolean existsByEmail(String email);
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/repository/AttendanceRepository.java
+======================================================================
+package com.mohite.smartattendance.repository;
+
+import com.mohite.smartattendance.entity.Attendance;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
+    List<Attendance> findByClassRoomIdAndAttendanceDate(Long classId, LocalDate attendanceDate);
+    Optional<Attendance> findByStudentIdAndAttendanceDate(Long studentId, LocalDate attendanceDate);
+    List<Attendance> findByClassRoomIdAndAttendanceDateBetween(Long classId, LocalDate startDate, LocalDate endDate);
+    long countByAttendanceDateAndStatus(LocalDate attendanceDate, String status);
+    long countByStatus(String status);
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/repository/ClassRoomRepository.java
+======================================================================
+package com.mohite.smartattendance.repository;
+
+import com.mohite.smartattendance.entity.ClassRoom;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface ClassRoomRepository extends JpaRepository<ClassRoom, Long> {
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/repository/StudentRepository.java
+======================================================================
+package com.mohite.smartattendance.repository;
+
+import com.mohite.smartattendance.entity.Student;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface StudentRepository extends JpaRepository<Student, Long> {
+    List<Student> findByClassRoomId(Long classId);
+    long countByClassRoomId(Long classId);
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/service/AttendanceService.java
+======================================================================
+package com.mohite.smartattendance.service;
+
+import com.mohite.smartattendance.entity.Attendance;
+import com.mohite.smartattendance.entity.ClassRoom;
+import com.mohite.smartattendance.entity.Student;
+import com.mohite.smartattendance.repository.AttendanceRepository;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class AttendanceService {
+
+    private final AttendanceRepository attendanceRepository;
+    private final StudentService studentService;
+    private final ClassRoomService classRoomService;
+
+    public AttendanceService(AttendanceRepository attendanceRepository,
+                             StudentService studentService,
+                             ClassRoomService classRoomService) {
+        this.attendanceRepository = attendanceRepository;
+        this.studentService = studentService;
+        this.classRoomService = classRoomService;
+    }
+
+    public void saveAttendance(Long classId, LocalDate date, Map<Long, String> statuses) {
+        ClassRoom classRoom = classRoomService.getClassById(classId);
+
+        for (Map.Entry<Long, String> entry : statuses.entrySet()) {
+            Long studentId = entry.getKey();
+            String status = entry.getValue();
+            Student student = studentService.getStudentById(studentId);
+
+            Attendance attendance = attendanceRepository
+                    .findByStudentIdAndAttendanceDate(studentId, date)
+                    .orElse(new Attendance());
+
+            attendance.setStudent(student);
+            attendance.setClassRoom(classRoom);
+            attendance.setAttendanceDate(date);
+            attendance.setStatus(status);
+            attendanceRepository.save(attendance);
+        }
+    }
+
+    public List<Attendance> getAttendanceByClassAndDate(Long classId, LocalDate date) {
+        return attendanceRepository.findByClassRoomIdAndAttendanceDate(classId, date);
+    }
+
+    public List<Attendance> getMonthlyAttendance(Long classId, int year, int month) {
+        LocalDate start = LocalDate.of(year, month, 1);
+        LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
+        return attendanceRepository.findByClassRoomIdAndAttendanceDateBetween(classId, start, end);
+    }
+
+    public long countPresentToday() {
+        return attendanceRepository.countByAttendanceDateAndStatus(LocalDate.now(), "PRESENT");
+    }
+
+    public long countAllAttendance() {
+        return attendanceRepository.count();
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/service/ClassRoomService.java
+======================================================================
+package com.mohite.smartattendance.service;
+
+import com.mohite.smartattendance.entity.ClassRoom;
+import com.mohite.smartattendance.repository.ClassRoomRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class ClassRoomService {
+
+    private final ClassRoomRepository classRoomRepository;
+
+    public ClassRoomService(ClassRoomRepository classRoomRepository) {
+        this.classRoomRepository = classRoomRepository;
+    }
+
+    public List<ClassRoom> getAllClasses() {
+        return classRoomRepository.findAll();
+    }
+
+    public ClassRoom getClassById(Long id) {
+        return classRoomRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Class not found"));
+    }
+
+    public void saveClass(ClassRoom classRoom) {
+        classRoomRepository.save(classRoom);
+    }
+
+    public void deleteClass(Long id) {
+        classRoomRepository.deleteById(id);
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/service/CustomUserDetailsService.java
+======================================================================
+package com.mohite.smartattendance.service;
+
+import com.mohite.smartattendance.entity.AppUser;
+import com.mohite.smartattendance.repository.AppUserRepository;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+@Service
+public class CustomUserDetailsService implements UserDetailsService {
+
+    private final AppUserRepository appUserRepository;
+
+    public CustomUserDetailsService(AppUserRepository appUserRepository) {
+        this.appUserRepository = appUserRepository;
+    }
+
+    @Override
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        AppUser appUser = appUserRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+
+        return User.builder()
+                .username(appUser.getEmail())
+                .password(appUser.getPassword())
+                .authorities(appUser.getRole())
+                .disabled(!appUser.isEnabled())
+                .build();
+    }
+}
+
+
+======================================================================
+src/main/java/com/mohite/smartattendance/service/StudentService.java
+======================================================================
+package com.mohite.smartattendance.service;
+
+import com.mohite.smartattendance.entity.Student;
+import com.mohite.smartattendance.repository.StudentRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class StudentService {
+
+    private final StudentRepository studentRepository;
+
+    public StudentService(StudentRepository studentRepository) {
+        this.studentRepository = studentRepository;
+    }
+
+    public List<Student> getAllStudents() {
+        return studentRepository.findAll();
+    }
+
+    public List<Student> getStudentsByClass(Long classId) {
+        return studentRepository.findByClassRoomId(classId);
+    }
+
+    public Student getStudentById(Long id) {
+        return studentRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Student not found"));
+    }
+
+    public void saveStudent(Student student) {
+        studentRepository.save(student);
+    }
+
+    public void deleteStudent(Long id) {
+        studentRepository.deleteById(id);
+    }
+
+    public long countStudents() {
+        return studentRepository.count();
+    }
+}
+
+
+======================================================================
+src/main/resources/application.properties
+======================================================================
+spring.application.name=smart-attendance-management
+server.port=2005
+
+# MySQL Database
+spring.datasource.url=jdbc:mysql://localhost:3306/smart_attendance_management?createDatabaseIfNotExist=true&serverTimezone=UTC
+spring.datasource.username=root
+spring.datasource.password=CHANGE_ME
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA / Hibernate
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.open-in-view=false
+
+# Thymeleaf
+spring.thymeleaf.cache=false
+
+
+======================================================================
+src/main/resources/static/css/style.css
+======================================================================
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f3f6fb;
+    color: #172033;
+}
+
+.auth-body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #dfefff, #f8fbff);
+}
+
+.auth-card {
+    width: 420px;
+    background: #ffffff;
+    padding: 35px;
+    border-radius: 14px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    text-align: center;
+}
+
+.auth-logo {
+    font-size: 54px;
+    margin-bottom: 10px;
+}
+
+.auth-card h1 {
+    color: #082452;
+    margin-bottom: 8px;
+}
+
+.muted {
+    color: #6b7280;
+    margin: 10px 0;
+}
+
+.hint {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 15px;
+}
+
+label {
+    display: block;
+    text-align: left;
+    margin: 12px 0 6px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    outline: none;
+    background: #ffffff;
+}
+
+input:focus, select:focus {
+    border-color: #0969da;
+}
+
+.btn {
+    display: inline-block;
+    border: none;
+    padding: 11px 17px;
+    background: #0969da;
+    color: #ffffff;
+    border-radius: 7px;
+    text-decoration: none;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.btn:hover {
+    opacity: 0.92;
+}
+
+.btn.full {
+    width: 100%;
+    margin-top: 18px;
+}
+
+.btn.secondary {
+    background: #475569;
+}
+
+.btn.warning {
+    background: #f59e0b;
+}
+
+.btn.danger {
+    background: #ef4444;
+}
+
+.btn.small {
+    padding: 7px 10px;
+    font-size: 12px;
+}
+
+.small-text {
+    margin-top: 16px;
+    font-size: 14px;
+}
+
+.small-text a {
+    color: #0969da;
+    font-weight: bold;
+}
+
+.alert {
+    padding: 12px;
+    margin: 15px 0;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.alert.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.alert.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 260px;
+    background: #061a32;
+    color: #ffffff;
+    padding: 20px 0;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.brand {
+    text-align: center;
+    padding: 20px 15px 30px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.brand .logo {
+    font-size: 42px;
+}
+
+.brand h2 {
+    font-size: 22px;
+    margin-top: 8px;
+}
+
+.brand p {
+    font-size: 13px;
+    color: #cbd5e1;
+}
+
+.sidebar a {
+    display: block;
+    padding: 15px 25px;
+    color: #e2e8f0;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.sidebar a:hover {
+    background: #0969da;
+    color: #ffffff;
+}
+
+.content {
+    margin-left: 260px;
+    padding: 28px;
+    width: calc(100% - 260px);
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.topbar h1 {
+    color: #0f172a;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.card {
+    padding: 22px;
+    border-radius: 14px;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+.card h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+.card h2 {
+    font-size: 34px;
+    margin-bottom: 8px;
+}
+
+.card p {
+    font-size: 13px;
+    opacity: 0.95;
+}
+
+.blue {
+    background: linear-gradient(135deg, #0969da, #3b82f6);
+}
+
+.green {
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+}
+
+.orange {
+    background: linear-gradient(135deg, #f59e0b, #f97316);
+}
+
+.purple {
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+}
+
+.panel {
+    background: #ffffff;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    margin-bottom: 25px;
+}
+
+.panel h2 {
+    margin-bottom: 16px;
+    color: #0f172a;
+}
+
+.quick-links {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.quick {
+    padding: 18px;
+    background: #eff6ff;
+    color: #0969da;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    text-align: center;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.quick:hover {
+    background: #dbeafe;
+}
+
+.inline-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.form-panel {
+    max-width: 650px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    padding: 13px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    font-size: 14px;
+}
+
+th {
+    background: #f8fafc;
+    color: #334155;
+}
+
+tr:hover {
+    background: #f9fafb;
+}
+
+.radio {
+    display: inline-block;
+    margin-right: 18px;
+    font-weight: normal;
+}
+
+.radio input {
+    width: auto;
+    margin-right: 5px;
+}
+
+.badge {
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.badge.present {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge.absent {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.report-cards {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 900px) {
+    .sidebar {
+        width: 200px;
+    }
+
+    .content {
+        margin-left: 200px;
+        width: calc(100% - 200px);
+        padding: 18px;
+    }
+
+    .cards, .quick-links {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .inline-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+======================================================================
+src/main/resources/templates/attendance/mark.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mark Attendance</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="content">
+        <div class="topbar">
+            <h1>Mark Attendance</h1>
+            <a th:href="@{/dashboard}" class="btn secondary">Back</a>
+        </div>
+
+        <div th:if="${success}" class="alert success" th:text="${success}"></div>
+
+        <section class="panel">
+            <form th:action="@{/attendance/mark}" method="get" class="inline-form">
+                <select name="classId" required>
+                    <option value="">Select Class</option>
+                    <option th:each="c : ${classes}"
+                            th:value="${c.id}"
+                            th:text="${c.className + ' - ' + c.course}"
+                            th:selected="${selectedClassId != null and selectedClassId == c.id}"></option>
+                </select>
+                <input type="date" name="date" th:value="${selectedDate}" required>
+                <button type="submit" class="btn">Load Students</button>
+            </form>
+        </section>
+
+        <section class="panel" th:if="${selectedClassId != null}">
+            <h2>Students Attendance</h2>
+            <form th:action="@{/attendance/save}" method="post">
+                <input type="hidden" name="classId" th:value="${selectedClassId}">
+                <input type="hidden" name="date" th:value="${selectedDate}">
+
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Roll No</th>
+                        <th>Student Name</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${students}">
+                        <td th:text="${s.rollNo}"></td>
+                        <td th:text="${s.name}"></td>
+                        <td>
+                            <label class="radio"><input type="radio" th:name="${'status_' + s.id}" value="PRESENT" checked> Present</label>
+                            <label class="radio"><input type="radio" th:name="${'status_' + s.id}" value="ABSENT"> Absent</label>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <button type="submit" class="btn" th:if="${!students.isEmpty()}">Save Attendance</button>
+                <p th:if="${students.isEmpty()}" class="muted">No students found for this class.</p>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/attendance/reports.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Attendance Reports</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="content">
+        <div class="topbar">
+            <h1>Monthly Report</h1>
+            <a th:href="@{/dashboard}" class="btn secondary">Back</a>
+        </div>
+
+        <section class="panel">
+            <form th:action="@{/attendance/reports}" method="get" class="inline-form">
+                <select name="classId" required>
+                    <option value="">Select Class</option>
+                    <option th:each="c : ${classes}"
+                            th:value="${c.id}"
+                            th:text="${c.className + ' - ' + c.course}"
+                            th:selected="${selectedClassId != null and selectedClassId == c.id}"></option>
+                </select>
+                <input type="number" name="month" min="1" max="12" th:value="${selectedMonth}" required>
+                <input type="number" name="year" min="2020" max="2100" th:value="${selectedYear}" required>
+                <button type="submit" class="btn">Generate Report</button>
+            </form>
+        </section>
+
+        <div class="cards report-cards">
+            <div class="card green"><h3>Present</h3><h2 th:text="${present}">0</h2></div>
+            <div class="card orange"><h3>Absent</h3><h2 th:text="${absent}">0</h2></div>
+            <div class="card blue"><h3>Total Records</h3><h2 th:text="${total}">0</h2></div>
+            <div class="card purple"><h3>Attendance %</h3><h2 th:text="${percentage + '%'}">0%</h2></div>
+        </div>
+
+        <section class="panel">
+            <h2>Report Details</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Roll No</th>
+                    <th>Student</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${attendanceList}">
+                    <td th:text="${a.attendanceDate}"></td>
+                    <td th:text="${a.student.rollNo}"></td>
+                    <td th:text="${a.student.name}"></td>
+                    <td th:text="${a.status}"></td>
+                </tr>
+                </tbody>
+            </table>
+            <p th:if="${attendanceList.isEmpty()}" class="muted">No report data found.</p>
+        </section>
+    </main>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/attendance/view.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>View Attendance</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="content">
+        <div class="topbar">
+            <h1>View Attendance</h1>
+            <a th:href="@{/dashboard}" class="btn secondary">Back</a>
+        </div>
+
+        <section class="panel">
+            <form th:action="@{/attendance/view}" method="get" class="inline-form">
+                <select name="classId" required>
+                    <option value="">Select Class</option>
+                    <option th:each="c : ${classes}"
+                            th:value="${c.id}"
+                            th:text="${c.className + ' - ' + c.course}"
+                            th:selected="${selectedClassId != null and selectedClassId == c.id}"></option>
+                </select>
+                <input type="date" name="date" th:value="${selectedDate}" required>
+                <button type="submit" class="btn">View</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Attendance List</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Roll No</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${attendanceList}">
+                    <td th:text="${a.attendanceDate}"></td>
+                    <td th:text="${a.student.rollNo}"></td>
+                    <td th:text="${a.student.name}"></td>
+                    <td th:text="${a.classRoom.className}"></td>
+                    <td>
+                        <span th:text="${a.status}" th:classappend="${a.status == 'PRESENT'} ? 'badge present' : 'badge absent'"></span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p th:if="${attendanceList.isEmpty()}" class="muted">No attendance records found.</p>
+        </section>
+    </main>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/classes/list.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Classes</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="content">
+        <div class="topbar">
+            <h1>Class Management</h1>
+            <a th:href="@{/dashboard}" class="btn secondary">Back</a>
+        </div>
+
+        <div th:if="${success}" class="alert success" th:text="${success}"></div>
+
+        <section class="panel">
+            <h2>Add Class</h2>
+            <form th:action="@{/classes/save}" th:object="${classRoom}" method="post" class="inline-form">
+                <input type="text" th:field="*{className}" placeholder="Class Name e.g. TY B.Tech" required>
+                <input type="text" th:field="*{course}" placeholder="Course e.g. CSE" required>
+                <button type="submit" class="btn">Save Class</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>All Classes</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Class Name</th>
+                    <th>Course</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${classes}">
+                    <td th:text="${c.id}"></td>
+                    <td th:text="${c.className}"></td>
+                    <td th:text="${c.course}"></td>
+                    <td>
+                        <a th:href="@{'/classes/delete/' + ${c.id}}" class="btn danger small" onclick="return confirm('Delete this class?')">Delete</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/dashboard.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="content">
+        <div class="topbar">
+            <h1>Dashboard</h1>
+            <span>Welcome</span>
+        </div>
+
+        <div class="cards">
+            <div class="card blue">
+                <h3>Total Students</h3>
+                <h2 th:text="${totalStudents}">0</h2>
+                <p>All registered students</p>
+            </div>
+            <div class="card green">
+                <h3>Total Classes</h3>
+                <h2 th:text="${totalClasses}">0</h2>
+                <p>Available classes</p>
+            </div>
+            <div class="card orange">
+                <h3>Present Today</h3>
+                <h2 th:text="${presentToday}">0</h2>
+                <p>Today's present count</p>
+            </div>
+            <div class="card purple">
+                <h3>Total Attendance</h3>
+                <h2 th:text="${totalAttendance}">0</h2>
+                <p>All attendance records</p>
+            </div>
+        </div>
+
+        <section class="panel">
+            <h2>Quick Links</h2>
+            <div class="quick-links">
+                <a th:href="@{/students/add}" class="quick">Add Student</a>
+                <a th:href="@{/classes}" class="quick">Add Class</a>
+                <a th:href="@{/attendance/mark}" class="quick">Mark Attendance</a>
+                <a th:href="@{/attendance/reports}" class="quick">Reports</a>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/fragments/sidebar.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="sidebar" class="sidebar">
+    <div class="brand">
+        <div class="logo">🎓</div>
+        <h2>Smart Attendance</h2>
+        <p>Management System</p>
+    </div>
+    <a th:href="@{/dashboard}">🏠 Dashboard</a>
+    <a th:href="@{/students}">👨‍🎓 Students</a>
+    <a th:href="@{/classes}">🏫 Classes</a>
+    <a th:href="@{/attendance/mark}">✅ Mark Attendance</a>
+    <a th:href="@{/attendance/view}">📊 View Attendance</a>
+    <a th:href="@{/attendance/reports}">📄 Reports</a>
+    <a th:href="@{/logout}">🚪 Logout</a>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/login.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Smart Attendance</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="auth-body">
+<div class="auth-card">
+    <div class="auth-logo">🎓</div>
+    <h1>Smart Attendance</h1>
+    <p class="muted">Login to your account</p>
+
+    <div th:if="${param.error}" class="alert error">Invalid email or password</div>
+    <div th:if="${param.logout}" class="alert success">Logout successful</div>
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+
+    <form th:action="@{/login}" method="post">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="Enter email" required>
+
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter password" required>
+
+        <button type="submit" class="btn full">Login</button>
+    </form>
+
+    <p class="small-text">New teacher? <a th:href="@{/register}">Register here</a></p>
+    <p class="hint">Default: admin@gmail.com / admin123</p>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/register.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Register - Smart Attendance</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="auth-body">
+<div class="auth-card">
+    <div class="auth-logo">🎓</div>
+    <h1>Create Account</h1>
+    <p class="muted">Teacher registration</p>
+
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <form th:action="@{/do-register}" th:object="${user}" method="post">
+        <label>Name</label>
+        <input type="text" th:field="*{name}" placeholder="Enter name" required>
+
+        <label>Email</label>
+        <input type="email" th:field="*{email}" placeholder="Enter email" required>
+
+        <label>Password</label>
+        <input type="password" th:field="*{password}" placeholder="Enter password" required>
+
+        <button type="submit" class="btn full">Register</button>
+    </form>
+
+    <p class="small-text">Already have account? <a th:href="@{/login}">Login here</a></p>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/students/form.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Add Student</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="content">
+        <div class="topbar">
+            <h1 th:text="${student.id == null ? 'Add Student' : 'Edit Student'}">Add Student</h1>
+            <a th:href="@{/students}" class="btn secondary">Back</a>
+        </div>
+
+        <section class="panel form-panel">
+            <form th:action="@{/students/save}" th:object="${student}" method="post">
+                <input type="hidden" th:field="*{id}">
+
+                <label>Roll No</label>
+                <input type="text" th:field="*{rollNo}" placeholder="Enter roll number" required>
+
+                <label>Name</label>
+                <input type="text" th:field="*{name}" placeholder="Enter student name" required>
+
+                <label>Email</label>
+                <input type="email" th:field="*{email}" placeholder="Enter email" required>
+
+                <label>Phone</label>
+                <input type="text" th:field="*{phone}" placeholder="Enter phone number">
+
+                <label>Class</label>
+                <select name="classRoomId" required>
+                    <option value="">Select Class</option>
+                    <option th:each="c : ${classes}"
+                            th:value="${c.id}"
+                            th:text="${c.className + ' - ' + c.course}"
+                            th:selected="${student.classRoom != null and student.classRoom.id == c.id}"></option>
+                </select>
+
+                <button type="submit" class="btn">Save Student</button>
+            </form>
+        </section>
+    </main>
+</div>
+</body>
+</html>
+
+
+======================================================================
+src/main/resources/templates/students/list.html
+======================================================================
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Students</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <main class="content">
+        <div class="topbar">
+            <h1>Students</h1>
+            <a th:href="@{/students/add}" class="btn">+ Add Student</a>
+        </div>
+
+        <div th:if="${success}" class="alert success" th:text="${success}"></div>
+
+        <section class="panel">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Roll No</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Class</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${students}">
+                    <td th:text="${s.id}"></td>
+                    <td th:text="${s.rollNo}"></td>
+                    <td th:text="${s.name}"></td>
+                    <td th:text="${s.email}"></td>
+                    <td th:text="${s.phone}"></td>
+                    <td th:text="${s.classRoom != null ? s.classRoom.className : 'No Class'}"></td>
+                    <td>
+                        <a th:href="@{'/students/edit/' + ${s.id}}" class="btn warning small">Edit</a>
+                        <a th:href="@{'/students/delete/' + ${s.id}}" class="btn danger small" onclick="return confirm('Delete this student?')">Delete</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>
